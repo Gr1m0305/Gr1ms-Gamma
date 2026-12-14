@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows.Threading;
 using Gr1msGamma.App.Native;
+using System.Text;
 using Gr1msGamma.Core.Profiles;
 
 namespace Gr1msGamma.App.Engine;
@@ -55,24 +56,45 @@ internal sealed class ForegroundWatcher : IDisposable
         }
     }
 
-    /// <summary>The exe, or the game it launches (<see cref="AppProfile.SameGame"/>), is running.</summary>
-    public static bool IsRunning(string exeName)
+    /// <summary>The exe file name of every running process.</summary>
+    public static List<string> RunningExes()
     {
         var processes = Process.GetProcesses();
-        var running = processes.Any(p => AppProfile.SameGame(exeName, p.ProcessName + ".exe"));
+        var names = processes.Select(p => p.ProcessName + ".exe").ToList();
         foreach (var p in processes)
         {
             p.Dispose();
         }
 
-        return running;
+        return names;
     }
 
     public void Dispose() => _timer.Stop();
 
+    private static bool IsTaskbar(IntPtr window)
+    {
+        var name = new StringBuilder(64);
+        NativeMethods.GetClassName(window, name, name.Capacity);
+        return name.ToString() is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "NotifyIconOverflowWindow" or "TopLevelWindowForOverflowXamlIsland";
+    }
+
     private void Poll()
     {
         var window = NativeMethods.GetForegroundWindow();
+        NativeMethods.GetWindowThreadProcessId(window, out var pid);
+
+        // This app's own window and panel, and the taskbar (clicking the tray icon), don't change which app is in use:
+        // tuning a game's preset must not swap it for the desktop's. Unless the app that was in front has closed since.
+        if (window != IntPtr.Zero && (pid == Environment.ProcessId || IsTaskbar(window)))
+        {
+            if (_window == IntPtr.Zero || NativeMethods.IsWindow(_window))
+            {
+                return;
+            }
+
+            window = IntPtr.Zero;
+        }
+
         var device = window == IntPtr.Zero ? null : NativeMethods.MonitorOf(window)?.Device;
         if (window == _window && device == _device)
         {
@@ -81,7 +103,6 @@ internal sealed class ForegroundWatcher : IDisposable
 
         _window = window;
         _device = device;
-        NativeMethods.GetWindowThreadProcessId(window, out var pid);
         var (name, path) = window == IntPtr.Zero ? (null, null) : ExeOf(pid);
         Current = new ForegroundApp(window, name, path, device);
         Changed?.Invoke();

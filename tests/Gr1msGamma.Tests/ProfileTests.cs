@@ -46,17 +46,38 @@ public class ProfileTests
     {
         var s = TwoGames(out var cs2, out _);
         cs2.Enabled = false;
-        Assert.Same(s.Desktop, s.Resolve("cs2.exe", _ => true));
+        Assert.Same(s.Desktop, s.Resolve("cs2.exe", exe => exe == "cs2.exe"));
     }
 
     [Fact]
     public void Background_game_keeps_its_profile_only_when_asked()
     {
         var s = TwoGames(out _, out var apex);
+        Assert.True(s.KeepWhileInBackground); // the default
+        s.KeepWhileInBackground = false;
         Assert.Same(s.Desktop, s.Resolve("discord.exe", exe => exe == "r5apex.exe"));
         s.KeepWhileInBackground = true;
         Assert.Same(apex, s.Resolve("discord.exe", exe => exe == "r5apex.exe"));
         Assert.Same(s.Desktop, s.Resolve("discord.exe", _ => false));
+    }
+
+    [Theory]
+    [InlineData(1, false, true)] // a 1.x file: moved to keeping the preset while the game is open
+    [InlineData(2, false, false)] // switched off since: stays off
+    public void Old_files_keep_a_games_preset_while_it_runs(int fileVersion, bool saved, bool expected)
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        File.WriteAllText(path, $"{{\"fileVersion\": {fileVersion}, \"keepWhileInBackground\": {saved.ToString().ToLowerInvariant()}}}");
+        try
+        {
+            var loaded = new SettingsStore(path).Load(out _);
+            Assert.Equal(expected, loaded.KeepWhileInBackground);
+            Assert.Equal(2, loaded.FileVersion);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]

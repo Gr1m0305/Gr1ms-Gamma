@@ -125,7 +125,8 @@ public sealed class AppProfile
 /// <summary>Everything saved in settings.json.</summary>
 public sealed class AppSettings
 {
-    public int FileVersion { get; set; } = 1;
+    /// <summary>2: <see cref="KeepWhileInBackground"/> is on by default (files from 1.x are moved to it).</summary>
+    public int FileVersion { get; set; } = 2;
 
     public AppProfile Desktop { get; set; } = AppProfile.CreateDesktop();
 
@@ -147,8 +148,8 @@ public sealed class AppSettings
     /// <summary>Off (default): a game's preset is applied only to the monitor the game is on; the others keep the desktop's.</summary>
     public bool ApplyToAllMonitors { get; set; }
 
-    /// <summary>On: a game's preset stays while you alt-tab out of it, until it closes.</summary>
-    public bool KeepWhileInBackground { get; set; }
+    /// <summary>On (default): a game's preset stays while the game is open, also when you alt-tab out of it.</summary>
+    public bool KeepWhileInBackground { get; set; } = true;
 
     /// <summary>Saves one screenshot per game (on this PC only) to use as its before/after preview picture.</summary>
     public bool CaptureGameScreenshots { get; set; } = true;
@@ -202,6 +203,14 @@ public sealed class AppSettings
         {
             p.ExeName = p.ExeName!.Trim();
             p.Normalize();
+        }
+
+        if (FileVersion < 2)
+        {
+            // 1.x applied a game's preset only while the game was in front: a preset that vanished whenever you
+            // looked at another window or this app's own panel. Now it stays until the game closes.
+            KeepWhileInBackground = true;
+            FileVersion = 2;
         }
 
         NextPresetHotkey ??= "";

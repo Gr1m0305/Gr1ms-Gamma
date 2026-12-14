@@ -20,8 +20,9 @@ you choose. **Preview on my screen** shows the preset on your monitors while you
 ## Features
 
 - **Per-app profiles.** *Add app* lists the apps running now (fullscreen games first), or you can browse for an
-  .exe, or drop an .exe or shortcut on the window. The preset applies when that app is in front, on the monitor it
-  is on; your other monitors keep the Desktop profile.
+  .exe, or drop an .exe or shortcut on the window. The preset applies while the game is open, on the monitor it is
+  on; your other monitors keep the Desktop profile. (Switch off *Keep on alt-tab* to apply it only while the game is
+  in front.) A launcher's profile also covers the Unreal Engine game it starts (`Game-Win64-Shipping.exe`).
 - **Several presets per app, cycled by hotkey.** Ctrl+Alt+G goes to the next preset and Ctrl+Alt+Shift+G to the
   previous one, while Ctrl+Alt+H switches all effects on or off. A small note at the top of the game's monitor says
   which preset is on. The chosen preset is remembered for next time. All three keys can be changed in Settings.

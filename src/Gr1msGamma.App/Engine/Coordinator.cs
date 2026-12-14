@@ -184,7 +184,8 @@ internal sealed class Coordinator : IDisposable
         }
 
         var front = _watcher.Current;
-        var profile = Settings.Resolve(front?.ExeName, ForegroundWatcher.IsRunning);
+        List<string>? running = null; // one process list per evaluation, and only if a profile needs it
+        var profile = Settings.Resolve(front?.ExeName, exe => (running ??= ForegroundWatcher.RunningExes()).Any(n => AppProfile.SameGame(exe, n)));
         var inFront = !profile.IsDesktop && profile.Matches(front?.ExeName);
         if (inFront)
         {
