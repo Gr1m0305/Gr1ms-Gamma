@@ -243,7 +243,8 @@ internal sealed class Coordinator : IDisposable
     private void CaptureIfDue()
     {
         var front = _watcher.Current;
-        var exe = !Active.IsDesktop && Active.Matches(front?.ExeName) ? front!.ExeName : null;
+        // Named after the profile's exe, which may be the launcher of the exe in front.
+        var exe = !Active.IsDesktop && Active.Matches(front?.ExeName) ? Active.ExeName : null;
         if (exe != _frontExe)
         {
             _frontExe = exe;

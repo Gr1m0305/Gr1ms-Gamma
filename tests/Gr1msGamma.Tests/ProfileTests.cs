@@ -24,6 +24,24 @@ public class ProfileTests
     }
 
     [Fact]
+    public void Launcher_profile_matches_the_unreal_game_it_starts()
+    {
+        var s = new AppSettings();
+        var dbd = AppProfile.ForApp("Dead by Daylight", "DeadByDaylight.exe", null);
+        s.Profiles.Add(dbd);
+        Assert.Same(dbd, s.Resolve("DeadByDaylight-Win64-Shipping.exe", _ => false));
+        Assert.Same(dbd, s.Resolve("deadbydaylight-wingdk-shipping.exe", _ => false));
+        Assert.Same(s.Desktop, s.Resolve("DeadByDaylightTools.exe", _ => false));
+        Assert.Same(s.Desktop, s.Resolve("DeadByDaylight-Win64-Test.exe", _ => false));
+
+        // A profile for exactly that exe wins over its launcher's.
+        var shipping = AppProfile.ForApp("DBD shipping", "DeadByDaylight-Win64-Shipping.exe", null);
+        s.Profiles.Add(shipping);
+        Assert.Same(shipping, s.Resolve("DeadByDaylight-Win64-Shipping.exe", _ => false));
+        Assert.Same(dbd, s.Resolve("DeadByDaylight.exe", _ => false));
+    }
+
+    [Fact]
     public void Disabled_profile_is_ignored()
     {
         var s = TwoGames(out var cs2, out _);

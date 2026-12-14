@@ -66,8 +66,23 @@ public sealed class AppProfile
         return Active;
     }
 
-    public bool Matches(string? exeName) =>
-        ExeName is not null && exeName is not null && string.Equals(ExeName, exeName, StringComparison.OrdinalIgnoreCase);
+    public bool Matches(string? exeName) => ExeName is not null && exeName is not null && SameGame(ExeName, exeName);
+
+    /// <summary>
+    /// The same exe (any case), or the game a launcher starts under Unreal Engine's naming: DeadByDaylight.exe starts
+    /// DeadByDaylight-Win64-Shipping.exe, which owns the game window, and exits.
+    /// </summary>
+    public static bool SameGame(string profileExe, string exeName)
+    {
+        if (string.Equals(profileExe, exeName, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var stem = Path.GetFileNameWithoutExtension(profileExe);
+        var other = Path.GetFileNameWithoutExtension(exeName);
+        return other.StartsWith(stem + "-Win", StringComparison.OrdinalIgnoreCase) && other.EndsWith("-Shipping", StringComparison.OrdinalIgnoreCase);
+    }
 
     public static AppProfile CreateDesktop() => new()
     {
@@ -146,7 +161,9 @@ public sealed class AppSettings
     [JsonIgnore]
     public IEnumerable<AppProfile> AllProfiles => Profiles.Prepend(Desktop);
 
-    public AppProfile? FindByExe(string? exeName) => Profiles.FirstOrDefault(p => p.Matches(exeName));
+    /// <summary>The profile for an exe; one for exactly that exe wins over one for its launcher.</summary>
+    public AppProfile? FindByExe(string? exeName) =>
+        Profiles.FirstOrDefault(p => string.Equals(p.ExeName, exeName, StringComparison.OrdinalIgnoreCase)) ?? Profiles.FirstOrDefault(p => p.Matches(exeName));
 
     /// <summary>
     /// The profile in effect: the foreground app's (when it has an enabled one), else with

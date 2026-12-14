@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows.Threading;
 using Gr1msGamma.App.Native;
+using Gr1msGamma.Core.Profiles;
 
 namespace Gr1msGamma.App.Engine;
 
@@ -54,15 +55,17 @@ internal sealed class ForegroundWatcher : IDisposable
         }
     }
 
+    /// <summary>The exe, or the game it launches (<see cref="AppProfile.SameGame"/>), is running.</summary>
     public static bool IsRunning(string exeName)
     {
-        var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exeName));
+        var processes = Process.GetProcesses();
+        var running = processes.Any(p => AppProfile.SameGame(exeName, p.ProcessName + ".exe"));
         foreach (var p in processes)
         {
             p.Dispose();
         }
 
-        return processes.Length > 0;
+        return running;
     }
 
     public void Dispose() => _timer.Stop();
