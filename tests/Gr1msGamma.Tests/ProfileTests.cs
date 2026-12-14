@@ -45,6 +45,7 @@ public class ProfileTests
     public void Cycling_wraps_both_ways()
     {
         var p = AppProfile.ForApp("Game", "game.exe", null);
+        p.Presets.AddRange(Preset.Premade());
         var n = p.Presets.Count;
         p.ActivePreset = n - 1;
         Assert.Same(p.Presets[0], p.Cycle(+1));
@@ -55,12 +56,19 @@ public class ProfileTests
     }
 
     [Fact]
-    public void New_game_profile_starts_with_presets_to_cycle()
+    public void New_game_profile_starts_blank()
     {
         var p = AppProfile.ForApp("Game", "game.exe", null);
-        Assert.True(p.Presets.Count >= 2);
-        Assert.True(p.Presets[0].Color.IsNeutral);
-        Assert.Equal("Shadow boost", p.Active.Name);
+        Assert.Single(p.Presets);
+        Assert.True(p.Active.Color.IsNeutral);
+    }
+
+    [Fact]
+    public void Premade_presets_are_fresh_copies()
+    {
+        Preset.Premade()[0].Name = "changed";
+        Assert.Equal("Shadow boost", Preset.Premade()[0].Name);
+        Assert.All(Preset.Premade(), p => Assert.Equal(p.Color, p.Color.Clamped()));
     }
 
     [Fact]
@@ -99,6 +107,7 @@ public class ProfileTests
     public void Settings_round_trip()
     {
         var s = TwoGames(out var cs2, out _);
+        cs2.Presets.AddRange(Preset.Premade());
         cs2.ActivePreset = 2;
         cs2.Presets[2].Color = new ColorSettings { Vibrance = 142, Gamma = 1.25 };
         s.NextPresetHotkey = "Ctrl+Shift+F5";
@@ -138,14 +147,4 @@ public class ProfileTests
         }
     }
 
-    [Fact]
-    public void Exported_profile_imports_with_a_new_id()
-    {
-        var p = AppProfile.ForApp("Game", "game.exe", @"C:\Games\game.exe");
-        var copy = SettingsStore.ImportProfile(SettingsStore.ExportProfile(p))!;
-        Assert.NotEqual(p.Id, copy.Id);
-        Assert.Equal(p.Presets.Select(x => x.Color), copy.Presets.Select(x => x.Color));
-        Assert.Null(SettingsStore.ImportProfile("{\"name\":\"no exe\"}"));
-        Assert.Null(SettingsStore.ImportProfile("nonsense"));
-    }
 }

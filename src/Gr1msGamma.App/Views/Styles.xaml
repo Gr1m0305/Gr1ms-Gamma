@@ -12,6 +12,47 @@
     <SolidColorBrush x:Key="ChipBorder" Color="#24FFFFFF" />
     <SolidColorBrush x:Key="PopupBackground" Color="#FF1A1E26" />
 
+    <FontFamily x:Key="Glyphs">Segoe MDL2 Assets</FontFamily>
+
+        <!-- Preset tile (tray panel, New preset menu): thumbnail, with a ring when IsActive. -->
+        <Style x:Key="PresetTile" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <StackPanel Background="Transparent">
+                            <Border x:Name="Ring" BorderThickness="2" BorderBrush="Transparent" CornerRadius="11" Padding="2" HorizontalAlignment="Center">
+                                <Border Width="70" Height="48" CornerRadius="8" Background="#1AFFFFFF">
+                                    <Border CornerRadius="8">
+                                        <Border.Background>
+                                            <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                        </Border.Background>
+                                    </Border>
+                                </Border>
+                            </Border>
+                            <TextBlock x:Name="Name" Text="{Binding Name}" FontSize="11.5" Foreground="{StaticResource TextSecondary}"
+                                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="88" Margin="0,4,0,0" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Ring" Property="BorderBrush" Value="#40FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Ring" Property="BorderBrush" Value="#CCFFFFFF" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                <Setter TargetName="Ring" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                <Setter TargetName="Name" Property="Foreground" Value="{StaticResource TextPrimary}" />
+                                <Setter TargetName="Name" Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
     <Style x:Key="SectionHeader" TargetType="TextBlock">
         <Setter Property="FontSize" Value="11.5" />
         <Setter Property="FontWeight" Value="SemiBold" />

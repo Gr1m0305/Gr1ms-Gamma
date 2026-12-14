@@ -21,22 +21,12 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = _vm = vm;
         vm.PickApp = taken => AppPickerWindow.Pick(this, taken);
-        vm.PickImportFile = () =>
-        {
-            var dialog = new OpenFileDialog { Title = "Import a profile", Filter = "Gr1m's Gamma profile (*.gamma.json;*.json)|*.gamma.json;*.json" };
-            return dialog.ShowDialog(this) == true ? dialog.FileName : null;
-        };
         vm.ShowMessage = text => MessageBox.Show(this, text, AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Information);
         vm.ConfigureEditor = editor =>
         {
             editor.PickImage = () =>
             {
                 var dialog = new OpenFileDialog { Title = "Pick a picture to compare on", Filter = "Pictures (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp" };
-                return dialog.ShowDialog(this) == true ? dialog.FileName : null;
-            };
-            editor.PickExportFile = name =>
-            {
-                var dialog = new SaveFileDialog { Title = "Export profile", FileName = string.Concat(name.Split(System.IO.Path.GetInvalidFileNameChars())), Filter = "Gr1m's Gamma profile (*.gamma.json)|*.gamma.json" };
                 return dialog.ShowDialog(this) == true ? dialog.FileName : null;
             };
             editor.Confirm = text => MessageBox.Show(this, text, AppInfo.Name, MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;

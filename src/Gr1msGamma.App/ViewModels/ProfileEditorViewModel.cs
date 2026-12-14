@@ -1,6 +1,9 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Gr1msGamma.App.Engine;
@@ -80,8 +83,12 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
 
     public const string CaptureKey = "capture";
 
+    /// <summary>"sample:alley" → the photo's pack URI.</summary>
+    internal static string SampleUri(string key) => $"pack://application:,,,/Gr1msGamma;component/Assets/Samples/{key["sample:".Length..]}.jpg";
+
     private readonly Coordinator _coordinator;
     private readonly Action _profileChanged;
+    private readonly DispatcherTimer _messageTimer = new() { Interval = TimeSpan.FromSeconds(6) };
     private PreviewRenderer? _renderer;
     private bool _loading;
 
@@ -99,6 +106,11 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
         RebuildChips();
         LoadPreset();
         RefreshPreviewSources();
+        _messageTimer.Tick += (_, _) =>
+        {
+            _messageTimer.Stop();
+            CodeMessage = "";
+        };
     }
 
     internal AppProfile Profile { get; }
@@ -191,8 +203,16 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
     /// <summary>Asks the view for a picture file (the preview's "Your picture…").</summary>
     public Func<string?>? PickImage { get; set; }
 
-    /// <summary>Asks the view where to save an exported profile.</summary>
-    public Func<string, string?>? PickExportFile { get; set; }
+    /// <summary>The "New preset" menu is open.</summary>
+    [ObservableProperty]
+    private bool _newPresetMenuOpen;
+
+    /// <summary>The menu's ready-made presets, drawn on the current preview picture.</summary>
+    public ObservableCollection<PresetTileViewModel> Premade { get; } = [];
+
+    /// <summary>What Copy code / Paste code did; clears itself after a few seconds.</summary>
+    [ObservableProperty]
+    private string _codeMessage = "";
 
     /// <summary>Asks the view to confirm removing the profile.</summary>
     public Func<string, bool>? Confirm { get; set; }
@@ -202,7 +222,9 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
     /// <summary>The hotkey cycled (or the tray picked) another preset of this profile: show it.</summary>
     public void SyncFromModel()
     {
-        if (Presets.Count != Profile.Presets.Count || !Presets[Profile.ActivePreset].IsSelected)
+        // Also when the tray's quick sliders changed the values.
+        if (Presets.Count != Profile.Presets.Count || !Presets[Profile.ActivePreset].IsSelected
+            || LightSliders.Concat(ColorSliders).Any(s => s.Value != s.Spec.Get(Profile.Active.Color)))
         {
             RebuildChips();
             LoadPreset();
@@ -254,11 +276,77 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void AddPreset()
+    private void OpenNewPresetMenu()
     {
-        Profile.Presets.Add(new Preset { Name = $"Preset {Profile.Presets.Count + 1}" });
-        Profile.ActivePreset = Profile.Presets.Count - 1;
-        AfterPresetListChange();
+        var premade = Preset.Premade();
+        var thumbs = PreviewSource is { } source ? PreviewRenderer.Load(source.Uri, 160) : null;
+        Premade.Clear();
+        for (var i = 0; i < premade.Count; i++)
+        {
+            var tile = new PresetTileViewModel(i, premade[i].Name);
+            if (thumbs is not null)
+            {
+                thumbs.Render(premade[i].Color);
+                var copy = new WriteableBitmap(thumbs.After);
+                copy.Freeze();
+                tile.Thumbnail = copy;
+            }
+
+            Premade.Add(tile);
+        }
+
+        NewPresetMenuOpen = true;
+    }
+
+    [RelayCommand]
+    private void AddBlankPreset() => AddNewPresets([new Preset { Name = $"Preset {Profile.Presets.Count + 1}" }]);
+
+    [RelayCommand]
+    private void AddPremadePreset(PresetTileViewModel tile) => AddNewPresets([Preset.Premade()[tile.Index]]);
+
+    [RelayCommand]
+    private void PastePresetCode()
+    {
+        string? text = null;
+        try
+        {
+            text = System.Windows.Clipboard.GetText();
+        }
+        catch (ExternalException)
+        {
+            // Another app has the clipboard open: treated as "no code".
+        }
+
+        if (PresetCode.TryDecode(text, out var presets))
+        {
+            AddNewPresets(presets);
+            ShowCodeMessage(presets.Count == 1 ? $"Added \"{presets[0].Name}\" from the pasted code." : $"Added {presets.Count} presets from the pasted code.");
+            return;
+        }
+
+        NewPresetMenuOpen = false;
+        ShowCodeMessage($"The clipboard doesn't hold a preset code. Copy one first (it starts with {PresetCode.Prefix}).");
+    }
+
+    [RelayCommand]
+    private void CopyPresetCode() => CopyCode(PresetCode.Encode(Profile.Active),
+        $"Copied the code for \"{Profile.Active.Name}\". Paste it with New preset → Paste a code, on any PC.");
+
+    [RelayCommand]
+    private void CopyAllPresets() => CopyCode(PresetCode.Encode(Profile.Presets),
+        $"Copied all {Profile.Presets.Count} presets as one code. Paste it with \"Paste a profile code\" (under Add app), then pick the app.");
+
+    private void CopyCode(string code, string done)
+    {
+        try
+        {
+            System.Windows.Clipboard.SetText(code);
+            ShowCodeMessage(done);
+        }
+        catch (ExternalException)
+        {
+            ShowCodeMessage("Couldn't copy: another app is using the clipboard. Try again.");
+        }
     }
 
     [RelayCommand]
@@ -319,15 +407,6 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Export()
-    {
-        if (PickExportFile?.Invoke($"{Profile.Name}.gamma.json") is { } file)
-        {
-            File.WriteAllText(file, SettingsStore.ExportProfile(Profile));
-        }
-    }
-
-    [RelayCommand]
     private void Remove()
     {
         if (!IsDesktop && Confirm?.Invoke($"Remove the profile for {Profile.Name} and its {Profile.Presets.Count} presets?") != false)
@@ -351,6 +430,21 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
         }
 
         Changed();
+    }
+
+    private void AddNewPresets(IReadOnlyList<Preset> presets)
+    {
+        Profile.Presets.AddRange(presets);
+        Profile.ActivePreset = Profile.Presets.Count - presets.Count;
+        NewPresetMenuOpen = false;
+        AfterPresetListChange();
+    }
+
+    private void ShowCodeMessage(string text)
+    {
+        CodeMessage = text;
+        _messageTimer.Stop();
+        _messageTimer.Start();
     }
 
     private void AfterPresetListChange()
@@ -400,7 +494,7 @@ public sealed partial class ProfileEditorViewModel : ObservableObject
         PreviewSources.Clear();
         foreach (var (key, label) in Samples)
         {
-            PreviewSources.Add(new(key, label, $"pack://application:,,,/Gr1msGamma;component/Assets/Samples/{key["sample:".Length..]}.jpg"));
+            PreviewSources.Add(new(key, label, SampleUri(key)));
         }
 
         if (Profile.ExeName is { } exe && File.Exists(AppPaths.CaptureFor(exe)))

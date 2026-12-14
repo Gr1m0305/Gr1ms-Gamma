@@ -12,13 +12,15 @@ public sealed class Preset
 
     public Preset Copy(string? name = null) => new() { Name = name ?? Name, Color = Color };
 
-    /// <summary>The presets a new game profile starts with, so the cycle hotkey does something straight away.</summary>
-    public static List<Preset> Starters() =>
+    /// <summary>Ready-made presets offered by "New preset" (a new list each call, so they can be changed freely).</summary>
+    public static List<Preset> Premade() =>
     [
-        new() { Name = "Normal" },
         new() { Name = "Shadow boost", Color = new() { Gamma = 1.45, BlackLevel = 8, Brightness = 3, Vibrance = 115 } },
+        new() { Name = "Max visibility", Color = new() { Gamma = 1.7, BlackLevel = 12, Brightness = 5, Contrast = -4, Vibrance = 120 } },
         new() { Name = "Vibrant", Color = new() { Vibrance = 150, Contrast = 8, Gamma = 1.1 } },
+        new() { Name = "Crisp", Color = new() { Contrast = 14, Vibrance = 125, Highlights = -6 } },
         new() { Name = "Night (warm)", Color = new() { Temperature = 4200, Brightness = -6, Gamma = 1.1 } },
+        new() { Name = "Cool", Color = new() { Temperature = 7800, Vibrance = 110, Contrast = 4 } },
     ];
 }
 
@@ -79,8 +81,7 @@ public sealed class AppProfile
         Name = name,
         ExeName = exeName,
         ExePath = exePath,
-        Presets = Preset.Starters(),
-        ActivePreset = 1,
+        Presets = [new() { Name = "Normal" }], // blank: "New preset" adds premade, pasted or blank ones
     };
 
     /// <summary>Repairs what a hand-edited or older file could get wrong: no presets, an index out of range, wild values.</summary>

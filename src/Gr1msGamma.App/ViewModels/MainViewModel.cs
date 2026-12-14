@@ -91,8 +91,6 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The view's app picker; null when cancelled.</summary>
     public Func<IReadOnlyCollection<string>, AppCandidate?>? PickApp { get; set; }
 
-    /// <summary>The view's file picker for an exported profile.</summary>
-    public Func<string?>? PickImportFile { get; set; }
 
     /// <summary>Shown when something can't be done (an import that isn't a profile).</summary>
     public Action<string>? ShowMessage { get; set; }
@@ -128,6 +126,13 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void OpenSettings() => ShowSettings = true;
 
+    /// <summary>Opens a profile's editor (from the tray).</summary>
+    public void Show(AppProfile profile)
+    {
+        Selected = Profiles.FirstOrDefault(i => i.Profile == profile) ?? Selected;
+        ShowSettings = false;
+    }
+
     [RelayCommand]
     private void SelectProfile(ProfileItemViewModel item)
     {
@@ -152,32 +157,44 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>A code from "Copy all presets": its presets become a profile for the app picked next.</summary>
     [RelayCommand]
-    private void Import()
+    private void PasteProfileCode()
     {
-        if (PickImportFile?.Invoke() is not { } file)
+        string? text = null;
+        try
+        {
+            text = System.Windows.Clipboard.GetText();
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            // Another app has the clipboard open: treated as "no code".
+        }
+
+        if (!PresetCode.TryDecode(text, out var presets))
+        {
+            ShowMessage?.Invoke($"The clipboard doesn't hold a profile code. Copy one first (use \"Copy all presets\" on a profile; codes start with {PresetCode.Prefix}).");
+            return;
+        }
+
+        var taken = _coordinator.Settings.Profiles.Select(p => p.ExeName!).ToList();
+        if (PickApp?.Invoke(taken) is not { } app)
         {
             return;
         }
 
-        var profile = SettingsStore.ImportProfile(File.ReadAllText(file));
-        if (profile is null)
+        if (_coordinator.Settings.FindByExe(app.ExeName) is { } existing)
         {
-            ShowMessage?.Invoke("That file isn't an exported Gr1m's Gamma profile.");
-            return;
-        }
-
-        if (_coordinator.Settings.FindByExe(profile.ExeName) is { } existing)
-        {
-            // Same app already has a profile: add the imported presets to it rather than replacing anything.
-            existing.Presets.AddRange(profile.Presets.Select(p => p.Copy($"{p.Name} (imported)")));
+            // The app already has a profile: add the presets to it rather than replacing anything.
+            existing.Presets.AddRange(presets);
             _coordinator.Changed();
-            var item = Profiles.First(i => i.Profile == existing);
             Selected = null; // a fresh editor shows the new presets
-            Selected = item;
+            Selected = Profiles.First(i => i.Profile == existing);
             return;
         }
 
+        var profile = AppProfile.ForApp(app.Name, app.ExeName, app.ExePath);
+        profile.Presets = presets;
         AddProfile(profile);
     }
 

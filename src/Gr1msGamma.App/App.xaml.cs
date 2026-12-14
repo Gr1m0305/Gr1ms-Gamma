@@ -28,6 +28,8 @@ public partial class App : Application
     private UpdateService? _updates;
     private SettingsViewModel? _settingsVm;
     private MainWindow? _window;
+    private MainViewModel? _mainVm;
+    private TrayFlyout? _flyout;
     private bool _toldAboutTray;
     private bool _quitting;
 
@@ -109,16 +111,14 @@ public partial class App : Application
             Quit, LoggerFactory.CreateLogger<UpdateService>());
         _settingsVm = new SettingsViewModel(_coordinator, _updates);
 
+        var trayVm = new TrayViewModel(_coordinator, _settingsVm);
+        trayVm.OpenProfileRequested += profile => OpenWindow(vm => vm.Show(profile));
+        trayVm.OpenSettingsRequested += () => OpenWindow(vm => vm.ShowSettings = true);
+        trayVm.QuitRequested += Quit;
+        _flyout = new TrayFlyout(trayVm);
         _tray = new TrayIconService();
+        _tray.Clicked += _flyout.Toggle;
         _tray.OpenRequested += OpenWindow;
-        _tray.ToggleRequested += _coordinator.ToggleEffects;
-        _tray.PresetChosen += i => _coordinator.SelectPreset(_coordinator.Active, i);
-        _tray.QuitRequested += Quit;
-        _tray.MenuOpening += () =>
-        {
-            var active = _coordinator.Active;
-            _tray.SetMenu(settings.EffectsEnabled, settings.ToggleEffectsHotkey, active.Name, active.Presets.Select(p => p.Name).ToList(), active.ActivePreset);
-        };
         _coordinator.StateChanged += () => _tray.SetStatus(!settings.EffectsEnabled ? "effects off"
             : $"{_coordinator.Active.Name} · {_coordinator.Active.Active.Name}");
         _tray.Show();
@@ -140,26 +140,32 @@ public partial class App : Application
         }
     }
 
-    private void OpenWindow()
+    private void OpenWindow() => OpenWindow(null);
+
+    /// <param name="go">Where to go in the window (a profile, the Settings page).</param>
+    private void OpenWindow(Action<MainViewModel>? go)
     {
         if (_coordinator is null || _settingsVm is null)
         {
             return;
         }
 
+        _flyout?.Dismiss();
         if (_window is null)
         {
-            _window = new MainWindow(new MainViewModel(_coordinator, _settingsVm));
+            _mainVm = new MainViewModel(_coordinator, _settingsVm);
+            _window = new MainWindow(_mainVm);
             _window.HiddenToTray += () =>
             {
                 if (!_toldAboutTray && !_quitting)
                 {
                     _toldAboutTray = true;
-                    _tray?.Notify($"{AppInfo.Name} is still on", "It keeps switching your game presets from here. Right-click the icon to quit.");
+                    _tray?.Notify($"{AppInfo.Name} is still on", "It keeps switching your game presets from here. Click the icon for quick controls.");
                 }
             };
         }
 
+        go?.Invoke(_mainVm!);
         _window.ShowInFront();
     }
 
@@ -173,6 +179,7 @@ public partial class App : Application
 
         _quitting = true;
         _log.LogInformation("Quitting");
+        _flyout?.Dismiss();
         if (_window is not null)
         {
             _window.AllowClose = true;

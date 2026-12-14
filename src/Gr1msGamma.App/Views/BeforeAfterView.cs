@@ -22,8 +22,9 @@ public sealed class BeforeAfterView : Grid
     public static readonly DependencyProperty SplitProperty = DependencyProperty.Register(nameof(Split), typeof(double), typeof(BeforeAfterView),
         new FrameworkPropertyMetadata(0.5, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, (d, _) => ((BeforeAfterView)d).PlaceDivider()));
 
-    private readonly Image _before = new() { Stretch = Stretch.UniformToFill };
-    private readonly Image _after = new() { Stretch = Stretch.UniformToFill };
+    // The whole picture, centred (a fill would crop photos that are taller than the box).
+    private readonly Image _before = new() { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Image _after = new() { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     private readonly Rectangle _line = new() { Width = 2, Fill = Brushes.White, HorizontalAlignment = HorizontalAlignment.Left, IsHitTestVisible = false };
     private readonly Border _handle;
     private readonly RectangleGeometry _clip = new();
@@ -35,7 +36,8 @@ public sealed class BeforeAfterView : Grid
         Cursor = Cursors.SizeWE;
         Background = Brushes.Black;
         AutomationProperties.SetName(this, "Before and after comparison. Use the left and right arrow keys to move the divider.");
-        _after.Clip = _clip;
+        // Clipped as a full-size layer, so the divider's x is the same for the layer and the view.
+        var afterLayer = new Grid { Clip = _clip, Children = { _after } };
         _handle = new Border
         {
             Width = 30,
@@ -60,7 +62,7 @@ public sealed class BeforeAfterView : Grid
         };
 
         Children.Add(_before);
-        Children.Add(_after);
+        Children.Add(afterLayer);
         Children.Add(_line);
         Children.Add(_handle);
         Children.Add(Label("BEFORE", HorizontalAlignment.Left));

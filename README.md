@@ -28,15 +28,22 @@ you choose. **Preview on my screen** shows the preset on your monitors while you
 - **Desktop profile** for when no game is in front, for example a warm preset for the evening.
 - **Sliders:** gamma, brightness, contrast, black level, highlights, vibrance, color temperature (1000–10000 K),
   tint and the red, green and blue channels. Double-click a slider, or click *Reset*, to put it back.
-- **Starter presets** for every new app: Normal, Shadow boost, Vibrant and Night (warm). Duplicate, rename, reorder
-  and delete them as you like.
-- **Export / import** a profile as a `.gamma.json` file to share it.
-- **Lives in the notification area.** Closing the window keeps presets switching. Right-click the icon to choose a
-  preset, switch effects off or quit.
+- **New preset menu.** A new app starts with one Normal preset. *New preset* adds a blank one, a pasted code, or a
+  premade one (Shadow boost, Max visibility, Vibrant, Crisp, Night (warm), Cool), each shown on your preview picture.
+  Duplicate, rename, reorder and delete presets as you like.
+- **Share presets as codes.** *Copy code* copies the selected preset as one line of text (`GG1-…`). *Copy all
+  presets* copies all of a profile's presets as one code; *Paste a profile code* (under *Add app*) turns it into a
+  profile for the app you pick. A code holds only preset names and slider values, never an app, a file path or
+  anything else from your PC.
+- **Quick controls in the notification area.** Click the icon for a panel: effects on/off, the presets of the game
+  in use as picture tiles, quick gamma, brightness, vibrance and temperature sliders, the everyday switches, and
+  Quit. Closing the window keeps presets switching; double-click the icon to open it again.
 - **Starts with Windows** by default (Settings → *Start with Windows* turns it off).
 - **Updates itself.** It checks GitHub for a new release every few hours, downloads and verifies it, and installs it
   quietly when no game profile is in use. *Update automatically* in Settings turns that off.
 - **Puts everything back** when it quits, and on the next start if it ever crashed.
+
+<img src="docs/screenshots/tray.png" alt="Tray panel" width="340"> <img src="docs/screenshots/new-preset-menu.png" alt="New preset menu" width="390">
 
 ![Settings](docs/screenshots/settings.png)
 

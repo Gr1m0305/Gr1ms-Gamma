@@ -14,7 +14,7 @@ public class ToneMathTests
             data.Add(spec.Set(new ColorSettings(), spec.Max));
         }
 
-        foreach (var preset in Preset.Starters())
+        foreach (var preset in Preset.Premade())
         {
             data.Add(preset.Color);
         }

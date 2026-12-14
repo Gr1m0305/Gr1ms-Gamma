@@ -22,7 +22,7 @@ internal static class ScreenshotRenderer
     public static IReadOnlyList<string> RenderAll(string directory)
     {
         Directory.CreateDirectory(directory);
-        var presets = Preset.Starters().ToDictionary(p => p.Name);
+        var presets = Preset.Premade().ToDictionary(p => p.Name);
         var files = new List<string>
         {
             Compare(directory, "alley", presets["Shadow boost"]),
@@ -77,21 +77,35 @@ internal static class ScreenshotRenderer
         using var coordinator = new Coordinator(settings, new SettingsStore(Path.Combine(sandbox, "settings.json")), NullLoggerFactory.Instance);
         using var updates = new UpdateService(new UpdateOptions(UpdateFeed.LatestRelease, false, null, null), () => true, () => false, () => { },
             NullLogger<UpdateService>.Instance);
-        var vm = new MainViewModel(coordinator, new SettingsViewModel(coordinator, updates));
+        var settingsVm = new SettingsViewModel(coordinator, updates);
+        var vm = new MainViewModel(coordinator, settingsVm);
         vm.Selected = vm.Profiles[1];
         var window = new MainWindow(vm) { Left = -20000, Top = -20000, ShowActivated = false, ShowInTaskbar = false, AllowClose = true };
         window.Show();
 
         var shots = new List<string> { Capture(window, Path.Combine(directory, "main-window.png")) };
+        vm.Editor!.OpenNewPresetMenuCommand.Execute(null);
+        var menu = (System.Windows.Controls.Primitives.Popup)window.FindName("NewPresetMenu");
+        shots.Add(CaptureOnBackdrop((FrameworkElement)menu.Child, Path.Combine(directory, "new-preset-menu.png")));
+        vm.Editor.NewPresetMenuOpen = false;
         vm.ShowSettings = true;
         shots.Add(Capture(window, Path.Combine(directory, "settings.png")));
         window.Close();
+
+        var tray = new TrayViewModel(coordinator, settingsVm);
+        var flyout = new TrayFlyout(tray) { ShowActivated = false };
+        tray.Open();
+        tray.Shown = tray.Profiles[1];
+        flyout.Show();
+        shots.Add(CaptureOnBackdrop((FrameworkElement)flyout.Content, Path.Combine(directory, "tray.png")));
+        flyout.Close();
         return shots;
     }
 
     private static AppProfile Game(string name, string exe, string picture, int preset)
     {
         var profile = AppProfile.ForApp(name, exe, null);
+        profile.Presets.AddRange(Preset.Premade().Where(p => p.Name is "Shadow boost" or "Vibrant" or "Night (warm)"));
         profile.PreviewImage = picture;
         profile.ActivePreset = preset;
         return profile;
@@ -111,6 +125,22 @@ internal static class ScreenshotRenderer
         }
 
         return Save(visual, (int)content.ActualWidth, (int)content.ActualHeight, path);
+    }
+
+    /// <summary>A see-through panel (the tray panel, a menu) on a dark backdrop.</summary>
+    private static string CaptureOnBackdrop(FrameworkElement content, string path)
+    {
+        content.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+        content.UpdateLayout();
+        double pad = 36, w = content.ActualWidth + 2 * pad, h = content.ActualHeight + 2 * pad;
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(new LinearGradientBrush(Color.FromRgb(0x22, 0x26, 0x3A), Color.FromRgb(0x0B, 0x0D, 0x12), 90), null, new Rect(0, 0, w, h));
+            dc.DrawRectangle(new VisualBrush(content), null, new Rect(pad, pad, content.ActualWidth, content.ActualHeight));
+        }
+
+        return Save(visual, (int)w, (int)h, path);
     }
 
     private static string Save(Visual visual, int width, int height, string path)

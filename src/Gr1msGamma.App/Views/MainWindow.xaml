@@ -167,7 +167,8 @@
                 <StackPanel DockPanel.Dock="Bottom">
                     <Button Content="+  Add app" Style="{StaticResource PrimaryButton}" Command="{Binding AddAppCommand}" HorizontalAlignment="Stretch"
                             ToolTip="Pick a running game, browse for its .exe, or drop the .exe on this window." />
-                    <Button Content="Import a profile…" Style="{StaticResource LinkButton}" Command="{Binding ImportCommand}" HorizontalAlignment="Center" Margin="0,10,0,0" />
+                    <Button Content="Paste a profile code…" Style="{StaticResource LinkButton}" Command="{Binding PasteProfileCodeCommand}" HorizontalAlignment="Center" Margin="0,10,0,0"
+                            ToolTip="Someone shared all of a profile's presets as one code? Copy it, click here, then pick the app it's for." />
                     <Border Height="1" Background="{StaticResource RowDivider}" Margin="0,14,0,10" />
                     <Button Command="{Binding OpenSettingsCommand}" Style="{StaticResource SecondaryButton}" HorizontalContentAlignment="Left" Background="Transparent" BorderBrush="Transparent">
                         <StackPanel Orientation="Horizontal">
@@ -200,9 +201,8 @@
                     <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Enabled}" AutomationProperties.Name="Profile on">
                         <TextBlock Text="Profile on" FontSize="13" Foreground="{StaticResource TextSecondary}" />
                     </CheckBox>
-                    <Button Content="Export…" Style="{StaticResource SecondaryButton}" Command="{Binding ExportCommand}" Margin="16,0,0,0"
-                            ToolTip="Save this profile and its presets to a file you can share or import elsewhere."
-                            Visibility="{Binding IsDesktop, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                    <Button Content="Copy all presets" Style="{StaticResource SecondaryButton}" Command="{Binding CopyAllPresetsCommand}" Margin="16,0,0,0"
+                            ToolTip="Copy every preset of this profile as one code to share. It holds only preset names and values, not the app." />
                     <Button Content="Remove" Style="{StaticResource SecondaryButton}" Command="{Binding RemoveCommand}" Margin="8,0,0,0"
                             Visibility="{Binding IsDesktop, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
                 </StackPanel>
@@ -246,11 +246,15 @@
                             IsEnabled="{Binding CanMoveLeft}" ToolTip="Move left (cycle order)" AutomationProperties.Name="Move preset left" />
                     <Button Content="▶" Style="{StaticResource SecondaryButton}" Padding="10,6" Command="{Binding MovePresetCommand}" CommandParameter="right"
                             IsEnabled="{Binding CanMoveRight}" ToolTip="Move right (cycle order)" Margin="6,0,0,0" AutomationProperties.Name="Move preset right" />
-                    <Button Content="Duplicate" Style="{StaticResource SecondaryButton}" Command="{Binding DuplicatePresetCommand}" Margin="12,0,0,0" />
+                    <Button Content="Copy code" Style="{StaticResource SecondaryButton}" Command="{Binding CopyPresetCodeCommand}" Margin="12,0,0,0"
+                            ToolTip="Copy this preset as a short code to share. It holds only the preset's name and values." />
+                    <Button Content="Duplicate" Style="{StaticResource SecondaryButton}" Command="{Binding DuplicatePresetCommand}" Margin="6,0,0,0" />
                     <Button Content="Delete" Style="{StaticResource SecondaryButton}" Command="{Binding DeletePresetCommand}" Margin="6,0,0,0"
                             IsEnabled="{Binding CanDeletePreset}" />
                 </StackPanel>
                 <TextBlock DockPanel.Dock="Top" Text="PRESETS · the hotkey cycles through them in this order" Style="{StaticResource SectionHeader}" Margin="2,0,0,8" />
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding CodeMessage}" Style="{StaticResource Hint}" Foreground="{StaticResource Good}" Margin="2,0,0,0"
+                           Visibility="{Binding CodeMessage, Converter={StaticResource NotEmptyToVisibility}}" />
                 <WrapPanel>
                     <ItemsControl ItemsSource="{Binding Presets}" ItemsPanel="{StaticResource WrapPanelTemplate}">
                         <ItemsControl.ItemTemplate>
@@ -268,7 +272,53 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Button Content="+ New preset" Style="{StaticResource PresetChip}" Command="{Binding AddPresetCommand}" Padding="0" />
+                    <Button x:Name="NewPresetButton" Content="+ New preset" Style="{StaticResource PresetChip}" Command="{Binding OpenNewPresetMenuCommand}" Padding="0" />
+                    <!-- New preset: blank, a pasted code, or a premade one. -->
+                    <Popup x:Name="NewPresetMenu" IsOpen="{Binding NewPresetMenuOpen}" StaysOpen="False" PlacementTarget="{Binding ElementName=NewPresetButton}" Placement="Bottom"
+                           VerticalOffset="6" AllowsTransparency="True" PopupAnimation="Fade">
+                        <Border Background="{StaticResource PopupBackground}" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="14" Padding="12" Width="392" Margin="0,0,12,12">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="20" ShadowDepth="3" Opacity="0.5" />
+                            </Border.Effect>
+                            <StackPanel>
+                                <UniformGrid Columns="2">
+                                    <Button Style="{StaticResource SecondaryButton}" Command="{Binding AddBlankPresetCommand}" HorizontalContentAlignment="Left" Padding="12,10" Margin="0,0,4,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE710;" FontFamily="{StaticResource Glyphs}" FontSize="15" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                            <StackPanel>
+                                                <TextBlock Text="Blank preset" FontWeight="SemiBold" FontSize="13" />
+                                                <TextBlock Text="Normal picture to tune" FontSize="11.5" Foreground="{StaticResource TextMuted}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Command="{Binding PastePresetCodeCommand}" HorizontalContentAlignment="Left" Padding="12,10" Margin="4,0,0,0"
+                                            ToolTip="Paste a preset code someone shared (it starts with GG1-)">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE77F;" FontFamily="{StaticResource Glyphs}" FontSize="15" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                            <StackPanel>
+                                                <TextBlock Text="Paste a code" FontWeight="SemiBold" FontSize="13" />
+                                                <TextBlock Text="From the clipboard" FontSize="11.5" Foreground="{StaticResource TextMuted}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+                                </UniformGrid>
+                                <TextBlock Text="PREMADE" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="4,14,0,10" />
+                                <ItemsControl ItemsSource="{Binding Premade}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="4" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:PresetTileViewModel}">
+                                            <Button Style="{StaticResource PresetTile}" AutomationProperties.Name="{Binding Name}"
+                                                    Command="{Binding DataContext.AddPremadePresetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
                 </WrapPanel>
             </DockPanel>
 

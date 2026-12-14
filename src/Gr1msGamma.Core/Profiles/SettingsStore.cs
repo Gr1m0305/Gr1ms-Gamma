@@ -63,28 +63,4 @@ public sealed class SettingsStore(string path)
         File.WriteAllText(temp, JsonSerializer.Serialize(settings, Options));
         File.Move(temp, path, overwrite: true);
     }
-
-    /// <summary>One profile as a shareable .json file (export / import).</summary>
-    public static string ExportProfile(AppProfile profile) => JsonSerializer.Serialize(profile, Options);
-
-    /// <summary>A profile from an exported file, with a new id; null if the text isn't one.</summary>
-    public static AppProfile? ImportProfile(string json)
-    {
-        try
-        {
-            var p = JsonSerializer.Deserialize<AppProfile>(json, Options);
-            if (p is null || string.IsNullOrWhiteSpace(p.ExeName))
-            {
-                return null;
-            }
-
-            p.Id = Guid.NewGuid().ToString("N");
-            p.Normalize();
-            return p;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
 }

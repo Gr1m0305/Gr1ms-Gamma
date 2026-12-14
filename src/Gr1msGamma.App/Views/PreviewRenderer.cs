@@ -30,8 +30,8 @@ internal sealed class PreviewRenderer
 
     public WriteableBitmap After { get; }
 
-    /// <summary>Loads a picture (pack URI or file path), at most 1280 pixels wide. Null if it can't be read.</summary>
-    public static PreviewRenderer? Load(string uriOrPath)
+    /// <summary>Loads a picture (pack URI or file path), at most <paramref name="width"/> pixels wide. Null if it can't be read.</summary>
+    public static PreviewRenderer? Load(string uriOrPath, int width = 1280)
     {
         try
         {
@@ -41,7 +41,7 @@ internal sealed class PreviewRenderer
             image.UriSource = uri;
             image.CacheOption = BitmapCacheOption.OnLoad; // don't keep the file open
             image.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
-            image.DecodePixelWidth = 1280;
+            image.DecodePixelWidth = width;
             image.EndInit();
             var bgra = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
             var copy = new WriteableBitmap(bgra);
