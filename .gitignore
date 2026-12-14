@@ -1,0 +1,15 @@
+# Build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+TestResults/
+
+# Single-file publish output (large binary; the release workflow builds it)
+publish/
+
+# Local scratch
+*.log

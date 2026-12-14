@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- WinForms only for the tray icon, Screen and screenshot capture. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>Gr1msGamma</AssemblyName>
+    <RootNamespace>Gr1msGamma.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- The AMD driver's saturation control is called through function pointers. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- WFAC010 is a WinForms-only DPI hint; this is a WPF app whose DPI mode lives in app.manifest. -->
+    <NoWarn>$(NoWarn);WFAC010;SYSLIB1054</NoWarn>
+  </PropertyGroup>
+
+  <!-- WPF + WinForms: keep WinForms types out of the implicit usings to avoid name clashes. -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Serilog" Version="4.2.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
+    <PackageReference Include="Serilog.Extensions.Logging" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Gr1msGamma.Core\Gr1msGamma.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Gr1msGamma.Tests" />
+  </ItemGroup>
+
+  <!-- The font licence is embedded so the installer can write it next to the installed exe. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\Fonts\Inter-OFL.txt" LogicalName="Gr1msGamma.Licenses.Inter-OFL.txt" />
+  </ItemGroup>
+
+  <!-- Bundled font (OFL), app icon and the preview's sample pictures: compiled in as WPF resources. -->
+  <ItemGroup>
+    <Resource Include="Assets\Fonts\Inter-*.ttf" />
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\Samples\*.jpg" />
+    <None Include="Assets\Fonts\Inter-OFL.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" Link="licenses\Inter-OFL.txt" />
+  </ItemGroup>
+
+  <!-- The installer is this same single-file exe under a setup name: a file name containing "setup" starts setup mode. -->
+  <Target Name="CopySetupExe" AfterTargets="Publish" Condition="'$(PublishSingleFile)' == 'true'">
+    <Copy SourceFiles="$(PublishDir)$(AssemblyName).exe" DestinationFiles="$(PublishDir)Gr1msGamma-Setup.exe" />
+    <Message Importance="high" Text="Setup: $(PublishDir)Gr1msGamma-Setup.exe" />
+  </Target>
+
+</Project>

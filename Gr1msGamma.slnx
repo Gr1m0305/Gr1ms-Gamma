@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Gr1msGamma.App/Gr1msGamma.App.csproj" />
+    <Project Path="src/Gr1msGamma.Core/Gr1msGamma.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Gr1msGamma.Tests/Gr1msGamma.Tests.csproj" />
+  </Folder>
+</Solution>

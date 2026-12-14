@@ -1,0 +1,64 @@
+# Builds and publishes a release when a version tag (vX.Y.Z) is pushed: Gr1msGamma-Setup.exe (the file the
+# installed app's updater downloads) and SHA256SUMS.txt, with release notes generated from the commits.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          # The 8.0 runtime runs the tests; the newest SDK builds everything.
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Read the version from the tag
+        shell: pwsh
+        run: |
+          if ($env:TAG -notmatch '^v(\d+\.\d+\.\d+)$') { throw "The tag '$env:TAG' is not vX.Y.Z." }
+          "VERSION=$($Matches[1])" >> $env:GITHUB_ENV
+
+      - name: Test
+        run: dotnet test Gr1msGamma.slnx -c Release -p:Version=${{ env.VERSION }}
+
+      - name: Publish the single-file setup
+        run: dotnet publish src/Gr1msGamma.App/Gr1msGamma.App.csproj -c Release -p:PublishProfile=SingleFile -p:Version=${{ env.VERSION }}
+
+      - name: Check the published setup
+        shell: pwsh
+        run: |
+          # The updater refuses a download whose product name or file version doesn't match the release.
+          $info = (Get-Item publish/Gr1msGamma-Setup.exe).VersionInfo
+          if ($info.ProductName -ne "Gr1m's Gamma") { throw "Product name is '$($info.ProductName)'." }
+          if (-not $info.FileVersion.StartsWith("$env:VERSION.")) { throw "File version is '$($info.FileVersion)', expected $env:VERSION." }
+          $hash = (Get-FileHash publish/Gr1msGamma-Setup.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Gr1msGamma-Setup.exe" | Set-Content -Path publish/SHA256SUMS.txt -Encoding ascii
+          Get-Content publish/SHA256SUMS.txt
+
+      - name: Create the GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:TAG publish/Gr1msGamma-Setup.exe publish/SHA256SUMS.txt `
+            --verify-tag --title "Gr1m's Gamma $env:VERSION" --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw 'Creating the release failed.' }

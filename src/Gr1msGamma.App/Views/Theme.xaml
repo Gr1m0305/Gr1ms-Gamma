@@ -1,0 +1,49 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:v="clr-namespace:Gr1msGamma.App.Views">
+
+    <!-- Typography: Inter 4.1 (SIL OFL 1.1, Assets/Fonts/Inter-OFL.txt), compiled into the exe. -->
+    <FontFamily x:Key="UiFont">pack://application:,,,/Gr1msGamma;component/Assets/Fonts/#Inter</FontFamily>
+
+    <!-- Palette -->
+    <Color x:Key="AccentColor">#7C5CFF</Color>
+    <SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="AccentWarm" Color="#FFB547" />
+    <SolidColorBrush x:Key="TextPrimary" Color="#F3F4F8" />
+    <SolidColorBrush x:Key="TextSecondary" Color="#A6ABBA" />
+    <SolidColorBrush x:Key="TextMuted" Color="#717789" />
+    <SolidColorBrush x:Key="Good" Color="#3BD07A" />
+    <SolidColorBrush x:Key="Bad" Color="#F0474D" />
+    <SolidColorBrush x:Key="Warn" Color="#F5C518" />
+    <SolidColorBrush x:Key="RowDivider" Color="#10FFFFFF" />
+    <SolidColorBrush x:Key="SidebarBackground" Color="#0B0D12" />
+    <SolidColorBrush x:Key="SelectedRow" Color="#1F7C5CFF" />
+    <SolidColorBrush x:Key="HoverRow" Color="#0DFFFFFF" />
+    <SolidColorBrush x:Key="KeyCapBackground" Color="#1CFFFFFF" />
+    <SolidColorBrush x:Key="KeyCapBorder" Color="#33FFFFFF" />
+    <LinearGradientBrush x:Key="AppBadgeBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#7C5CFF" Offset="0" />
+        <GradientStop Color="#FFB547" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Converters -->
+    <v:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+    <v:NotEmptyToVisibilityConverter x:Key="NotEmptyToVisibility" />
+    <v:HotkeyPartsConverter x:Key="HotkeyParts" />
+
+    <!-- Key cap (Ctrl, G, …) -->
+    <DataTemplate x:Key="KeyCapTemplate">
+        <Border Background="{StaticResource KeyCapBackground}" BorderBrush="{StaticResource KeyCapBorder}" BorderThickness="1"
+                CornerRadius="4" Padding="5,0,5,1" Margin="0,0,3,0" MinWidth="17">
+            <TextBlock Text="{Binding}" FontSize="11" Foreground="{StaticResource TextPrimary}" HorizontalAlignment="Center" />
+        </Border>
+    </DataTemplate>
+
+    <ItemsPanelTemplate x:Key="HorizontalPanel">
+        <StackPanel Orientation="Horizontal" />
+    </ItemsPanelTemplate>
+
+    <ItemsPanelTemplate x:Key="WrapPanelTemplate">
+        <WrapPanel />
+    </ItemsPanelTemplate>
+</ResourceDictionary>
